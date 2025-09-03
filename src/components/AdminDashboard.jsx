@@ -1,65 +1,67 @@
-import React, { useState, useEffect } from 'react';
-import { Container } from 'react-bootstrap';
-import Sidebar from './Sidebar';
-import TopBar from './TopBar';
 
-import Overview from './pages/Overview';
-import Payments from './pages/Payments';
-import Progress from './pages/Progress';
-import Rewards from './pages/Rewards';
-import Tickets from './pages/Tickets';
-import Support from './pages/Support';
-import RecentActions from './pages/RecentActions';
-import RecentActivity from './pages/RecentActivity';
-import Registrations from './pages/Registrations';
-import Users from './pages/Users';
+import React, { useState, useEffect } from "react";
+import { Container } from "react-bootstrap";
+import Sidebar from "./Sidebar";
+import TopBar from "./TopBar";
+
+// Import components
+import Overview from "./pages/Overview";
+import Payments from "./pages/Payments";
+import Progress from "./pages/Progress";
+import Rewards from "./pages/Rewards";
+import Tickets from "./pages/Tickets";
+import StudyPlan from "./pages/Studyplan";             // ✅ fixed import
+import ContentQuiz from "./pages/content & quiz";      // ✅ fixed import
+import AdminActivityLog from "./pages/Admin activity log"; // ✅ fixed import
+import Registrations from "./pages/Registrations";
+
 
 const AdminDashboard = () => {
   const [darkMode, setDarkMode] = useState(false);
   const [showSidebar, setShowSidebar] = useState(true);
-  const [activeComponent, setActiveComponent] = useState('Overview');
+  const [activeComponent, setActiveComponent] = useState("Overview");
 
-  // ✅ Update browser tab title based on active section
+  // ✅ Update browser tab title
   useEffect(() => {
     const titles = {
-      'Overview': 'Dashboard Overview',
-      'Payments': 'Payment Reports',
-      'Progress': 'Student Progress',
-      'Rewards': 'Rewards & Recognition',
-      'Tickets': 'Support Tickets',
-      'Support': 'Customer Support',
-      'Recent Actions': 'Recent Admin Actions',
-      'Recent Activity': 'User Activity Logs',
-      'Registrations': 'New Registrations',
-      'Users': 'User Management'
+      "Overview": "Dashboard Overview",
+      "Payments and Subscription": "Payment & Subscription",
+      "Progress": "Student Progress",
+      "Rewards": "Rewards & Recognition",
+      "Support and Tickets": "Tickets & Support",
+      "Study Plan": "Study Plan",
+      "Content & Quiz": "Content & Quizzes",
+      "Admin Activity Log": "Admin Logs",
+      "Registrations": "New Registrations",
+      
     };
 
     if (titles[activeComponent]) {
       document.title = `${titles[activeComponent]} | Prime Minds - Admin Panel`;
     } else {
-      document.title = 'Admin Dashboard | Prime Minds - Admin Panel';
+      document.title = "Admin Dashboard | Prime Minds - Admin Panel";
     }
   }, [activeComponent]);
 
-  // ✅ Render the selected component
+  // ✅ Render correct component
   const renderActiveComponent = () => {
     switch (activeComponent) {
-      case 'Overview': return <Overview />;
-      case 'Payments': return <Payments />;
-      case 'Progress': return <Progress />;
-      case 'Rewards': return <Rewards />;
-      case 'Tickets': return <Tickets />;
-      case 'Support': return <Support />;
-      case 'Recent Actions': return <RecentActions />;
-      case 'Recent Activity': return <RecentActivity />;
-      case 'Registrations': return <Registrations />;
-      case 'Users': return <Users />;
+      case "Overview": return <Overview />;
+      case "Payments and Subscription": return <Payments />;
+      case "Progress": return <Progress />;
+      case "Rewards": return <Rewards />;
+      case "Support and Tickets": return <Tickets />;
+      case "Study Plan": return <StudyPlan />;
+      case "Content & Quiz": return <ContentQuiz />;
+      case "Admin Activity Log": return <AdminActivityLog />;
+      case "Registrations": return <Registrations />;
+      
       default: return <Overview />;
     }
   };
 
   return (
-    <div className={`admin-dashboard ${darkMode ? 'dark-mode' : ''}`}>
+    <div className={`admin-dashboard ${darkMode ? "dark-mode" : ""}`}>
       <TopBar
         darkMode={darkMode}
         setDarkMode={setDarkMode}
@@ -84,9 +86,3 @@ const AdminDashboard = () => {
 };
 
 export default AdminDashboard;
-
-
-
-
-
-

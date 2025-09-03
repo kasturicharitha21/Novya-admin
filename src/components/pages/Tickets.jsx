@@ -1,223 +1,240 @@
+
 import React, { useState, useEffect } from 'react';
 import { Card, Table, Badge, Button, Form, Modal, Alert } from 'react-bootstrap';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { v4 as uuidv4 } from 'uuid';
 
 const Tickets = () => {
   const [tickets, setTickets] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [editModal, setEditModal] = useState(false);
-  const [editingTicket, setEditingTicket] = useState(null);
-  const [error] = useState('');
+  const [newTicket, setNewTicket] = useState({ user: '', type: '', priority: '', assignedTo: '' });
+  const [selectedTicket, setSelectedTicket] = useState(null);
+  const [alert, setAlert] = useState({ show: false, message: '', variant: '' });
 
-  // ✅ Static ticket data fallback
-  const staticTickets = [
-    {
-      id: 1,
-      title: 'Login Issue',
-      category: 'Authentication',
-      status: 'Open',
-      priority: 'High',
-      created: '2025-07-15',
-      assigned: 'John Doe',
-    },
-    {
-      id: 2,
-      title: 'UI Bug on Dashboard',
-      category: 'Frontend',
-      status: 'In Progress',
-      priority: 'Medium',
-      created: '2025-07-14',
-      assigned: 'Jane Smith',
-    },
-    {
-      id: 3,
-      title: 'Data sync delay',
-      category: 'Backend',
-      status: 'Resolved',
-      priority: 'Low',
-      created: '2025-07-10',
-      assigned: 'Mike Brown',
-    }
-  ];
-
-  // 🔁 Load tickets from localStorage or static
   useEffect(() => {
-    const stored = localStorage.getItem('tickets');
-    if (stored) {
-      setTickets(JSON.parse(stored));
-    } else {
-      setTickets(staticTickets);
-      localStorage.setItem('tickets', JSON.stringify(staticTickets));
-    }
+    const data = localStorage.getItem('tickets');
+    if (data) setTickets(JSON.parse(data));
   }, []);
 
+  const saveTickets = (data) => {
+    setTickets(data);
+    localStorage.setItem('tickets', JSON.stringify(data));
+  };
+
+  // 🔹 Create Ticket
+  const handleCreate = () => {
+    const ticket = {
+      id: uuidv4(),
+      user: newTicket.user,
+      type: newTicket.type,
+      priority: newTicket.priority,
+      status: 'Open',
+      assignedTo: newTicket.assignedTo || 'Unassigned',
+      slaDeadline: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(), // 48 hrs SLA
+      createdAt: new Date().toISOString(),
+      history: [{ message: 'Ticket created', timestamp: new Date().toISOString() }],
+    };
+
+    const updated = [...tickets, ticket];
+    saveTickets(updated);
+    setNewTicket({ user: '', type: '', priority: '', assignedTo: '' });
+    setAlert({ show: true, message: '✅ Ticket created successfully', variant: 'success' });
+  };
+
+  // 🔹 Edit Ticket
   const handleEdit = (ticket) => {
-    setEditingTicket({ ...ticket });
+    setSelectedTicket({ ...ticket });
     setEditModal(true);
   };
 
   const handleSave = () => {
-    const updated = tickets.map(t =>
-      t.id === editingTicket.id ? editingTicket : t
-    );
-    setTickets(updated);
-    localStorage.setItem('tickets', JSON.stringify(updated));
+    const now = new Date().toISOString();
+    let updatedTickets;
+
+    const updatedTicket = {
+      ...selectedTicket,
+      history: [...(selectedTicket.history || []), { message: 'Ticket updated', timestamp: now }],
+    };
+
+    // If resolved → close + notify
+    if (updatedTicket.status.toLowerCase() === 'resolved') {
+      updatedTickets = tickets.map((t) =>
+        t.id === updatedTicket.id ? { ...updatedTicket, history: [...updatedTicket.history, { message: 'Resolution email sent to user', timestamp: now }] } : t
+      );
+      setAlert({ show: true, message: `📧 Email sent: Ticket #${updatedTicket.id} resolved`, variant: 'info' });
+    } else {
+      updatedTickets = tickets.map((t) => (t.id === updatedTicket.id ? updatedTicket : t));
+      setAlert({ show: true, message: '✅ Ticket updated successfully', variant: 'success' });
+    }
+
+    saveTickets(updatedTickets);
     setEditModal(false);
   };
 
-  const handleResolve = (ticketId) => {
-    const updated = tickets.map(t =>
-      t.id === ticketId ? { ...t, status: 'Resolved' } : t
+  // 🔹 Escalate
+  const handleEscalate = () => {
+    const updated = tickets.map((t) =>
+      t.id === selectedTicket.id
+        ? {
+            ...selectedTicket,
+            history: [...selectedTicket.history, { message: 'Ticket escalated', timestamp: new Date().toISOString() }],
+          }
+        : t
     );
-    setTickets(updated);
-    localStorage.setItem('tickets', JSON.stringify(updated));
+    saveTickets(updated);
+    setEditModal(false);
+    setAlert({ show: true, message: '⚠️ Ticket escalated', variant: 'warning' });
   };
 
+  // 🔹 Export to PDF
   const handleExportPDF = () => {
     const doc = new jsPDF();
     doc.text('Tickets Report', 14, 10);
     autoTable(doc, {
-      head: [['ID', 'Title', 'Category', 'Status', 'Priority', 'Created', 'Assigned']],
-      body: tickets.map(t =>
-        [t.id, t.title, t.category, t.status, t.priority, t.created, t.assigned]
-      ),
-      startY: 20,
+      head: [['ID', 'User', 'Status', 'Type', 'Priority', 'Assigned To', 'SLA Deadline']],
+      body: tickets.map((t) => [
+        t.id,
+        t.user,
+        t.status,
+        t.type,
+        t.priority,
+        t.assignedTo,
+        new Date(t.slaDeadline).toLocaleString(),
+      ]),
     });
-    doc.save('tickets_report.pdf');
+    doc.save('tickets.pdf');
   };
 
-  const filteredTickets = tickets.filter(ticket =>
-    ticket.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    ticket.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    ticket.status.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    ticket.priority.toLowerCase().includes(searchTerm.toLowerCase())
+  // 🔹 SLA Status Color
+  const getSlaBadge = (slaDeadline) => {
+    const now = new Date();
+    const deadline = new Date(slaDeadline);
+    const diffHours = (deadline - now) / (1000 * 60 * 60);
+
+    if (diffHours < 0) return <Badge bg="danger">❌ Expired</Badge>;
+    if (diffHours < 12) return <Badge bg="warning">⏳ Nearing</Badge>;
+    return <Badge bg="success">✅ On Track</Badge>;
+  };
+
+  // 🔹 Filtering
+  const filteredTickets = tickets.filter(
+    (ticket) =>
+      ticket.user?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      ticket.type?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      ticket.status?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   return (
-    <Card className="shadow-sm fade-in mt-4 mx-2 mx-md-4">
-      <Card.Body>
-        <h4 className="text-center mb-4">🎟️ Ticket Management</h4>
-
-        {error && <Alert variant="warning" className="text-center">{error}</Alert>}
-
-        <div className="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center mb-3 gap-2">
+    <div style={{ padding: '2rem', backgroundColor: '#ffffff', minHeight: '100vh' }}>
+      <Card className="mb-3">
+        <Card.Body>
+          <h4>🎟️ Support Tickets</h4>
           <Form.Control
             type="text"
-            placeholder="Search tickets..."
+            placeholder="Search by user, type or status"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            style={{ maxWidth: '100%', minWidth: '200px' }}
           />
-          <Button variant="outline-primary" size="sm" onClick={handleExportPDF}>
-            Export PDF
-          </Button>
-        </div>
+        </Card.Body>
+      </Card>
 
-        <div className="table-responsive">
-          <Table hover bordered responsive="sm" className="text-center align-middle">
-            <thead className="table-light">
+      {alert.show && <Alert variant={alert.variant}>{alert.message}</Alert>}
+
+      {/* New Ticket Form */}
+      <Card className="mb-3">
+        <Card.Body>
+          <h5>Create New Ticket</h5>
+          <Form>
+            <Form.Control className="mb-2" placeholder="User Name" value={newTicket.user} onChange={(e) => setNewTicket({ ...newTicket, user: e.target.value })} />
+            <Form.Control className="mb-2" placeholder="Type (Bug, Feature Request...)" value={newTicket.type} onChange={(e) => setNewTicket({ ...newTicket, type: e.target.value })} />
+            <Form.Control className="mb-2" placeholder="Priority (High, Medium, Low)" value={newTicket.priority} onChange={(e) => setNewTicket({ ...newTicket, priority: e.target.value })} />
+            <Form.Control className="mb-2" placeholder="Assign To (Agent Name)" value={newTicket.assignedTo} onChange={(e) => setNewTicket({ ...newTicket, assignedTo: e.target.value })} />
+            <Button variant="success" onClick={handleCreate}>Create Ticket</Button>
+          </Form>
+        </Card.Body>
+      </Card>
+
+      {/* Tickets Table */}
+      <Card>
+        <Card.Body>
+          <Button variant="danger" onClick={handleExportPDF} className="mb-3">Export PDF</Button>
+          <Table bordered hover responsive>
+            <thead>
               <tr>
-                <th>ID</th><th>Title</th><th>Category</th><th>Status</th>
-                <th>Priority</th><th>Created</th><th>Assigned</th><th>Actions</th>
+                <th>ID</th>
+                <th>User</th>
+                <th>Status</th>
+                <th>Type</th>
+                <th>Priority</th>
+                <th>Assigned</th>
+                <th>SLA</th>
+                <th>History</th>
+                <th>Action</th>
               </tr>
             </thead>
             <tbody>
-              {filteredTickets.map(ticket => (
+              {filteredTickets.map((ticket) => (
                 <tr key={ticket.id}>
                   <td>{ticket.id}</td>
-                  <td className="text-dark fw-semibold">{ticket.title}</td>
-                  <td className="text-dark fw-semibold">{ticket.category}</td>
+                  <td>{ticket.user}</td>
+                  <td><Badge bg="info">{ticket.status}</Badge></td>
+                  <td>{ticket.type}</td>
+                  <td>{ticket.priority}</td>
+                  <td>{ticket.assignedTo}</td>
+                  <td>{getSlaBadge(ticket.slaDeadline)}</td>
                   <td>
-                    <Badge bg={
-                      ticket.status === 'Open' ? 'danger' :
-                      ticket.status === 'In Progress' ? 'warning' : 'success'
-                    }>
-                      {ticket.status}
-                    </Badge>
+                    {ticket.history?.map((h, i) => (
+                      <div key={i}><small>📌 {h.message} - {new Date(h.timestamp).toLocaleString()}</small></div>
+                    ))}
                   </td>
                   <td>
-                    <Badge bg={
-                      ticket.priority === 'High' ? 'danger' :
-                      ticket.priority === 'Medium' ? 'warning' : 'secondary'
-                    }>
-                      {ticket.priority}
-                    </Badge>
-                  </td>
-                  <td>{ticket.created}</td>
-                  <td>{ticket.assigned}</td>
-                  <td>
-                    <div className="d-flex flex-column flex-sm-row justify-content-center gap-2">
-                      <Button
-                        variant="outline-success"
-                        size="sm"
-                        onClick={() => handleEdit(ticket)}
-                      >
-                        Edit
-                      </Button>
-                      <Button
-                        variant="outline-dark"
-                        size="sm"
-                        onClick={() => handleResolve(ticket.id)}
-                      >
-                        Resolve
-                      </Button>
-                    </div>
+                    <Button size="sm" variant="warning" onClick={() => handleEdit(ticket)}>Edit</Button>
                   </td>
                 </tr>
               ))}
-              {filteredTickets.length === 0 && (
-                <tr>
-                  <td colSpan="8" className="text-muted">No matching tickets found.</td>
-                </tr>
-              )}
             </tbody>
           </Table>
-        </div>
-      </Card.Body>
+        </Card.Body>
+      </Card>
 
       {/* Edit Modal */}
-      <Modal show={editModal} onHide={() => setEditModal(false)} centered>
-        <Modal.Header closeButton>
-          <Modal.Title>Edit Ticket</Modal.Title>
-        </Modal.Header>
+      <Modal show={editModal} onHide={() => setEditModal(false)}>
+        <Modal.Header closeButton><Modal.Title>Edit Ticket</Modal.Title></Modal.Header>
         <Modal.Body>
-          {editingTicket && (
+          {selectedTicket && (
             <Form>
               <Form.Group className="mb-3">
-                <Form.Label>Title</Form.Label>
-                <Form.Control
-                  value={editingTicket.title}
-                  onChange={(e) => setEditingTicket({ ...editingTicket, title: e.target.value })}
-                />
-              </Form.Group>
-              <Form.Group className="mb-3">
                 <Form.Label>Status</Form.Label>
-                <Form.Select
-                  value={editingTicket.status}
-                  onChange={(e) => setEditingTicket({ ...editingTicket, status: e.target.value })}
-                >
+                <Form.Select value={selectedTicket.status} onChange={(e) => setSelectedTicket({ ...selectedTicket, status: e.target.value })}>
                   <option>Open</option>
                   <option>In Progress</option>
                   <option>Resolved</option>
                 </Form.Select>
               </Form.Group>
               <Form.Group className="mb-3">
-                <Form.Label>Assigned</Form.Label>
-                <Form.Control
-                  value={editingTicket.assigned}
-                  onChange={(e) => setEditingTicket({ ...editingTicket, assigned: e.target.value })}
-                />
+                <Form.Label>Priority</Form.Label>
+                <Form.Select value={selectedTicket.priority} onChange={(e) => setSelectedTicket({ ...selectedTicket, priority: e.target.value })}>
+                  <option>High</option>
+                  <option>Medium</option>
+                  <option>Low</option>
+                </Form.Select>
+              </Form.Group>
+              <Form.Group className="mb-3">
+                <Form.Label>Assign To</Form.Label>
+                <Form.Control value={selectedTicket.assignedTo} onChange={(e) => setSelectedTicket({ ...selectedTicket, assignedTo: e.target.value })} />
               </Form.Group>
             </Form>
           )}
         </Modal.Body>
         <Modal.Footer>
           <Button variant="secondary" onClick={() => setEditModal(false)}>Cancel</Button>
+          <Button variant="danger" onClick={handleEscalate}>Escalate</Button>
           <Button variant="primary" onClick={handleSave}>Save Changes</Button>
         </Modal.Footer>
       </Modal>
-    </Card>
+    </div>
   );
 };
 
