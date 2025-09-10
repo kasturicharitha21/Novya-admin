@@ -1,5 +1,5 @@
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Card,
   Table,
@@ -11,6 +11,9 @@ import {
   Button,
   Modal,
   Alert,
+  Collapse,
+  Navbar,
+  Nav,
 } from "react-bootstrap";
 import { Bar } from "react-chartjs-2";
 import {
@@ -20,6 +23,9 @@ import {
   FaDownload,
   FaMedal,
   FaAward,
+  FaBars,
+  FaChevronDown,
+  FaChevronUp,
 } from "react-icons/fa";
 import {
   Chart as ChartJS,
@@ -51,7 +57,6 @@ const generateStudent = (id, name) => {
     scores[a] > scores[b] ? a : b
   );
   const improvement = Math.floor(Math.random() * 21);
-  const badge = average > 90 ? "Gold" : average > 75 ? "Silver" : "Bronze";
   const completion = Math.floor(Math.random() * 21) + 80;
   const aiInsight =
     average > 85
@@ -67,7 +72,6 @@ const generateStudent = (id, name) => {
     average,
     topSubject,
     improvement,
-    badge,
     completion,
     aiInsight,
   };
@@ -100,7 +104,19 @@ const Progress = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [editModal, setEditModal] = useState(false);
   const [editStudent, setEditStudent] = useState(null);
-  const [setEditClassIdx] = useState(null);
+  const [editClassIdx, setEditClassIdx] = useState(null);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+  const [expandedClasses, setExpandedClasses] = useState({});
+  const [showMobileMenu, setShowMobileMenu] = useState(false);
+
+  // Handle window resize for responsiveness
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
   // 🔹 Filtering logic
   const filtered = classData
@@ -141,6 +157,14 @@ const Progress = () => {
     setEditModal(false);
   };
 
+  // Toggle class expansion for mobile view
+  const toggleClassExpansion = (classIdx) => {
+    setExpandedClasses(prev => ({
+      ...prev,
+      [classIdx]: !prev[classIdx]
+    }));
+  };
+
   // 🔹 Export to PDF
   const exportToPDF = () => {
     const input = document.getElementById("progress-report");
@@ -154,153 +178,256 @@ const Progress = () => {
     });
   };
 
+  // Student card view for mobile
+  const renderStudentCards = (students, classIdx) => {
+    return students.map((s) => (
+      <Card key={s.id} className="mb-3 student-card">
+        <Card.Body>
+          <div className="d-flex justify-content-between align-items-start mb-2">
+            <div>
+              <h6 className="mb-0">{s.name}</h6>
+              <small className="text-muted">{s.id}</small>
+            </div>
+            <div>
+              <Button
+                size="sm"
+                variant="info"
+                className="me-1"
+                onClick={() => {
+                  setEditStudent(s);
+                  setEditClassIdx(classIdx);
+                  setEditModal(true);
+                }}
+              >
+                <FaEdit />
+              </Button>
+              <Button
+                size="sm"
+                variant="danger"
+                onClick={() => handleDelete(classIdx, s.id)}
+              >
+                <FaTrash />
+              </Button>
+            </div>
+          </div>
+          
+          <Row className="mb-2">
+            {subjects.map((sub) => (
+              <Col xs={6} key={sub} className="mb-1">
+                <small>{sub}: <strong>{s.scores[sub]}%</strong></small>
+              </Col>
+            ))}
+          </Row>
+          
+          <Row>
+            <Col xs={6}>
+              <small>Average: <strong>{s.average}%</strong></small>
+            </Col>
+            <Col xs={6}>
+              <small>Top Subject: {s.topSubject}</small>
+            </Col>
+            <Col xs={6}>
+              <small>
+                Improvement: {s.improvement}%
+              </small>
+            </Col>
+            <Col xs={6}>
+              <small>Completion: {s.completion}%</small>
+            </Col>
+            <Col xs={6}>
+              <small>AI Insight: {s.aiInsight}</small>
+            </Col>
+          </Row>
+        </Card.Body>
+      </Card>
+    ));
+  };
+
   return (
-    <div className="p-3">
-      <Alert variant="info" className="text-center">
+    <div className="p-2 p-md-3">
+      {/* Mobile Navigation */}
+      {isMobile && (
+        <Navbar bg="light" expand={false} className="mb-3">
+          <Navbar.Brand>Student Progress</Navbar.Brand>
+          <Button
+            variant="outline-secondary"
+            onClick={() => setShowMobileMenu(!showMobileMenu)}
+          >
+            <FaBars />
+          </Button>
+          <Collapse in={showMobileMenu}>
+            <Nav className="flex-column mt-2">
+              <InputGroup className="mb-2">
+                <InputGroup.Text>
+                  <FaSearch />
+                </InputGroup.Text>
+                <Form.Control
+                  placeholder="Search students..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </InputGroup>
+              <Button variant="outline-danger" size="sm" onClick={exportToPDF}>
+                <FaDownload /> Export PDF
+              </Button>
+            </Nav>
+          </Collapse>
+        </Navbar>
+      )}
+
+      <Alert variant="info" className="text-center mb-3">
         📊 AI Insights & Student Progress Tracking (Admin Dashboard)
       </Alert>
 
-      {/* 🔹 Search Bar */}
-      <InputGroup className="mb-4 w-50 mx-auto">
-        <InputGroup.Text>
-          <FaSearch />
-        </InputGroup.Text>
-        <Form.Control
-          placeholder="Search by student ID, name, or class..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-        />
-      </InputGroup>
-
-      {/* 🔹 Export Button */}
-      <div className="text-end mb-3">
-        <Button variant="outline-danger" size="sm" onClick={exportToPDF}>
-          <FaDownload /> Export PDF
-        </Button>
-      </div>
+      {/* 🔹 Search Bar - Desktop */}
+      {!isMobile && (
+        <Row className="justify-content-between align-items-center mb-4">
+          <Col md={6}>
+            <InputGroup>
+              <InputGroup.Text>
+                <FaSearch />
+              </InputGroup.Text>
+              <Form.Control
+                placeholder="Search by student ID, name, or class..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </InputGroup>
+          </Col>
+          <Col md="auto">
+            <Button variant="outline-danger" onClick={exportToPDF}>
+              <FaDownload /> Export PDF
+            </Button>
+          </Col>
+        </Row>
+      )}
 
       <div id="progress-report">
         {filtered.map((cls, idx) => (
-          <div key={idx} className="mb-5">
+          <div key={idx} className="mb-4">
             <Card className="shadow">
               <Card.Body>
-                <h3 className="text-center mb-4">
-                  {cls.className} - Group Insights
-                </h3>
-                <Row className="mb-4">
-                  <Col>
-                    <div style={{ height: "300px" }}>
-                      <Bar
-                        data={{
-                          labels: subjects,
-                          datasets: [
-                            {
-                              label: "Average Score",
-                              data: subjects.map(
-                                (sub) => cls.subjectAverages[sub]
-                              ),
-                              backgroundColor: [
-                                "#007bff",
-                                "#ffc107",
-                                "#28a745",
-                                "#dc3545",
+                <div 
+                  className="d-flex justify-content-between align-items-center cursor-pointer"
+                  onClick={() => isMobile && toggleClassExpansion(idx)}
+                >
+                  <h4 className="mb-0">
+                    {cls.className} - Group Insights
+                  </h4>
+                  {isMobile && (
+                    <Button variant="link" className="p-0">
+                      {expandedClasses[idx] ? <FaChevronUp /> : <FaChevronDown />}
+                    </Button>
+                  )}
+                </div>
+                
+                <Collapse in={!isMobile || expandedClasses[idx]}>
+                  <div>
+                    <Row className="mt-3 mb-4">
+                      <Col>
+                        <div style={{ height: isMobile ? "200px" : "300px" }}>
+                          <Bar
+                            data={{
+                              labels: subjects,
+                              datasets: [
+                                {
+                                  label: "Average Score",
+                                  data: subjects.map(
+                                    (sub) => cls.subjectAverages[sub]
+                                  ),
+                                  backgroundColor: [
+                                    "#007bff",
+                                    "#ffc107",
+                                    "#28a745",
+                                    "#dc3545",
+                                  ],
+                                },
                               ],
-                            },
-                          ],
-                        }}
-                        options={{
-                          responsive: true,
-                          maintainAspectRatio: false,
-                          scales: { y: { beginAtZero: true, max: 100 } },
-                        }}
-                      />
-                    </div>
-                  </Col>
-                </Row>
-
-                {/* 🔹 Student Table */}
-                <Table hover responsive bordered>
-                  <thead>
-                    <tr>
-                      <th>ID</th>
-                      <th>Name</th>
-                      {subjects.map((s) => (
-                        <th key={s}>{s}</th>
-                      ))}
-                      <th>Avg</th>
-                      <th>Top</th>
-                      <th>Improvement</th>
-                      <th>Badge</th>
-                      <th>Completion</th>
-                      <th>AI Insight</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {cls.students.map((s) => (
-                      <tr key={s.id}>
-                        <td>{s.id}</td>
-                        <td>{s.name}</td>
-                        {subjects.map((sub) => (
-                          <td key={sub}>{s.scores[sub]}%</td>
-                        ))}
-                        <td>
-                          <strong>{s.average}%</strong>
-                        </td>
-                        <td>{s.topSubject}</td>
-                        <td>
-                          <Badge
-                            bg={s.improvement > 10 ? "success" : "warning"}
-                          >
-                            {s.improvement}%
-                          </Badge>
-                        </td>
-                        <td>
-                          <Badge
-                            bg={
-                              s.badge === "Gold"
-                                ? "warning"
-                                : s.badge === "Silver"
-                                ? "secondary"
-                                : "info"
-                            }
-                          >
-                            {s.badge === "Gold" ? (
-                              <FaMedal />
-                            ) : s.badge === "Silver" ? (
-                              <FaAward />
-                            ) : (
-                              <FaAward />
-                            )}{" "}
-                            {s.badge}
-                          </Badge>
-                        </td>
-                        <td>{s.completion}%</td>
-                        <td>{s.aiInsight}</td>
-                        <td>
-                          <Button
-                            size="sm"
-                            variant="info"
-                            onClick={() => {
-                              setEditStudent(s);
-                              setEditClassIdx(idx);
-                              setEditModal(true);
                             }}
-                          >
-                            <FaEdit />
-                          </Button>{" "}
-                          <Button
-                            size="sm"
-                            variant="danger"
-                            onClick={() => handleDelete(idx, s.id)}
-                          >
-                            <FaTrash />
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </Table>
+                            options={{
+                              responsive: true,
+                              maintainAspectRatio: false,
+                              scales: { y: { beginAtZero: true, max: 100 } },
+                              plugins: {
+                                legend: {
+                                  position: isMobile ? 'bottom' : 'top',
+                                }
+                              }
+                            }}
+                          />
+                        </div>
+                      </Col>
+                    </Row>
+
+                    {/* 🔹 Student Table for Desktop, Cards for Mobile */}
+                    {!isMobile ? (
+                      <div className="table-responsive">
+                        <Table hover bordered>
+                          <thead>
+                            <tr>
+                              <th>ID</th>
+                              <th>Name</th>
+                              {subjects.map((s) => (
+                                <th key={s}>{s}</th>
+                              ))}
+                              <th>Avg</th>
+                              <th>Top</th>
+                              <th>Improvement</th>
+                              <th>Completion</th>
+                              <th>AI Insight</th>
+                              <th>Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {cls.students.map((s) => (
+                              <tr key={s.id}>
+                                <td>{s.id}</td>
+                                <td>{s.name}</td>
+                                {subjects.map((sub) => (
+                                  <td key={sub}>{s.scores[sub]}%</td>
+                                ))}
+                                <td>
+                                  <strong>{s.average}%</strong>
+                                </td>
+                                <td>{s.topSubject}</td>
+                                <td>
+                                  {s.improvement}%
+                                </td>
+                                <td>{s.completion}%</td>
+                                <td>{s.aiInsight}</td>
+                                <td>
+                                  <Button
+                                    size="sm"
+                                    variant="info"
+                                    className="me-1"
+                                    onClick={() => {
+                                      setEditStudent(s);
+                                      setEditClassIdx(idx);
+                                      setEditModal(true);
+                                    }}
+                                  >
+                                    <FaEdit />
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="danger"
+                                    onClick={() => handleDelete(idx, s.id)}
+                                  >
+                                    <FaTrash />
+                                  </Button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </Table>
+                      </div>
+                    ) : (
+                      <div className="mt-3">
+                        {renderStudentCards(cls.students, idx)}
+                      </div>
+                    )}
+                  </div>
+                </Collapse>
               </Card.Body>
             </Card>
           </div>
@@ -308,7 +435,7 @@ const Progress = () => {
       </div>
 
       {/* 🔹 Edit Modal */}
-      <Modal show={editModal} centered onHide={() => setEditModal(false)}>
+      <Modal show={editModal} centered onHide={() => setEditModal(false)} size={isMobile ? "sm" : "lg"}>
         <Modal.Header closeButton>
           <Modal.Title>Edit Student</Modal.Title>
         </Modal.Header>

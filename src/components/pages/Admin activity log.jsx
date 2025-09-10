@@ -1,5 +1,6 @@
+
 import React, { useEffect, useState } from 'react';
-import { Table, Card, Container, Row, Col, Badge, Form, Button, Modal } from 'react-bootstrap';
+import { Table, Card, Container, Row, Col, Badge, Form, Button, Modal, Dropdown } from 'react-bootstrap';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
@@ -8,6 +9,16 @@ const AdminAuditTrail = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filteredTrail, setFilteredTrail] = useState([]);
   const [selectedLog, setSelectedLog] = useState(null);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   useEffect(() => {
     const data = [
@@ -104,11 +115,46 @@ const AdminAuditTrail = () => {
     document.body.removeChild(link);
   };
 
+  // Mobile-friendly log card
+  const LogCard = ({ log, index }) => (
+    <Card className="mb-3 shadow-sm">
+      <Card.Body>
+        <div className="d-flex justify-content-between align-items-start mb-2">
+          <div>
+            <h6 className="mb-1">{log.adminName}</h6>
+            <small className="text-muted">#{index + 1}</small>
+          </div>
+          <Badge bg="info">{log.timestamp.split(' ')[0]}</Badge>
+        </div>
+        
+        <div className="mb-2">
+          <small><strong>Activity:</strong> {log.activity}</small>
+        </div>
+        <div className="mb-2">
+          <small><strong>Last Login:</strong> {log.lastLogin}</small>
+        </div>
+        <div className="mb-2">
+          <small><strong>IP Address:</strong> {log.ip}</small>
+        </div>
+        
+        <div className="d-flex justify-content-end mt-2">
+          <Button
+            size="sm"
+            variant="info"
+            onClick={() => setSelectedLog(log)}
+          >
+            View Details
+          </Button>
+        </div>
+      </Card.Body>
+    </Card>
+  );
+
   return (
-    <Container style={{ marginTop: '30px' }}>
+    <Container style={{ marginTop: '20px', marginBottom: '20px' }}>
       <Row>
         <Col>
-          <Card className="shadow p-4">
+          <Card className="shadow p-3">
             <h4>🛡️ Admin Audit Trail</h4>
             <p>Total Logs: <Badge bg="info">{filteredTrail.length}</Badge></p>
 
@@ -121,51 +167,79 @@ const AdminAuditTrail = () => {
               />
             </Form>
 
-            <div className="mb-3">
-              <Button variant="danger" className="me-2" onClick={exportToPDF}>Export PDF</Button>
-              <Button variant="success" onClick={exportToCSV}>Export CSV</Button>
+            <div className="d-flex flex-column flex-md-row gap-2 mb-3">
+              <Dropdown>
+                <Dropdown.Toggle variant="danger" id="dropdown-pdf" size="sm">
+                  Export PDF
+                </Dropdown.Toggle>
+                <Dropdown.Menu>
+                  <Dropdown.Item onClick={exportToPDF}>Current View</Dropdown.Item>
+                </Dropdown.Menu>
+              </Dropdown>
+              <Dropdown>
+                <Dropdown.Toggle variant="success" id="dropdown-csv" size="sm">
+                  Export CSV
+                </Dropdown.Toggle>
+                <Dropdown.Menu>
+                  <Dropdown.Item onClick={exportToCSV}>Current View</Dropdown.Item>
+                </Dropdown.Menu>
+              </Dropdown>
             </div>
 
-            <Table striped bordered hover responsive>
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Admin Name</th>
-                  <th>Activity</th>
-                  <th>Timestamp</th>
-                  <th>Last Login</th>
-                  <th>IP Address</th>
-                  <th>Details</th>
-                </tr>
-              </thead>
-              <tbody>
+            {isMobile ? (
+              <div>
                 {filteredTrail.length > 0 ? (
                   filteredTrail.map((log, index) => (
-                    <tr key={log.id}>
-                      <td>{index + 1}</td>
-                      <td>{log.adminName}</td>
-                      <td>{log.activity}</td>
-                      <td>{log.timestamp}</td>
-                      <td>{log.lastLogin}</td>
-                      <td>{log.ip}</td>
-                      <td>
-                        <Button size="sm" variant="info" onClick={() => setSelectedLog(log)}>View</Button>
-                      </td>
-                    </tr>
+                    <LogCard key={log.id} log={log} index={index} />
                   ))
                 ) : (
-                  <tr>
-                    <td colSpan="7" className="text-center">No matching records found.</td>
-                  </tr>
+                  <div className="text-center py-4">
+                    No matching records found.
+                  </div>
                 )}
-              </tbody>
-            </Table>
+              </div>
+            ) : (
+              <Table striped bordered hover responsive>
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Admin Name</th>
+                    <th>Activity</th>
+                    <th>Timestamp</th>
+                    <th>Last Login</th>
+                    <th>IP Address</th>
+                    <th>Details</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredTrail.length > 0 ? (
+                    filteredTrail.map((log, index) => (
+                      <tr key={log.id}>
+                        <td>{index + 1}</td>
+                        <td>{log.adminName}</td>
+                        <td>{log.activity}</td>
+                        <td>{log.timestamp}</td>
+                        <td>{log.lastLogin}</td>
+                        <td>{log.ip}</td>
+                        <td>
+                          <Button size="sm" variant="info" onClick={() => setSelectedLog(log)}>View</Button>
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan="7" className="text-center">No matching records found.</td>
+                    </tr>
+                  )}
+                </tbody>
+              </Table>
+            )}
           </Card>
         </Col>
       </Row>
 
       {/* Modal for Detailed View */}
-      <Modal show={!!selectedLog} onHide={() => setSelectedLog(null)}>
+      <Modal show={!!selectedLog} onHide={() => setSelectedLog(null)} centered>
         <Modal.Header closeButton>
           <Modal.Title>🔎 Log Details</Modal.Title>
         </Modal.Header>

@@ -1,6 +1,5 @@
-
-
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import React from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import LoginPage from './components/LoginPage';
 import AdminDashboard from './components/AdminDashboard';
 
@@ -9,36 +8,23 @@ const PrivateRoute = ({ children }) => {
   return isAuth ? children : <Navigate to="/" />;
 };
 
-const AppWrapper = () => {
-  const location = useLocation();
-  const isLoginPage = location.pathname === '/';
-
+function App() {
   return (
-    <div
-      style={{
-        backgroundColor: isLoginPage ? '#fff' : '#2196F3',
-        minHeight: '100vh',
-      }}
-    >
+    <BrowserRouter>
       <Routes>
         <Route path="/" element={<LoginPage />} />
         <Route
-          path="/dashboard"
+          path="/dashboard/*"
           element={
             <PrivateRoute>
               <AdminDashboard />
             </PrivateRoute>
           }
         />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-    </div>
-  );
-};
-
-export default function App() {
-  return (
-    <BrowserRouter>
-      <AppWrapper />
     </BrowserRouter>
   );
 }
+
+export default App;

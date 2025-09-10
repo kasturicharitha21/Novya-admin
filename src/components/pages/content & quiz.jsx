@@ -1,4 +1,3 @@
-
 import React, { useEffect, useMemo, useState } from "react";
 import {
   Button,
@@ -12,6 +11,10 @@ import {
   Modal,
   Alert,
   ProgressBar,
+  Navbar,
+  Nav,
+  Container,
+  Accordion,
 } from "react-bootstrap";
 
 /**
@@ -50,6 +53,8 @@ export default function ContentQuiz() {
   const [quizzes, setQuizzes] = useState([]);
   const [analytics, setAnalytics] = useState({ views: {}, completions: {} });
   const [settings, setSettings] = useState({ mcqThreshold: 60 });
+  const [expandedContent, setExpandedContent] = useState(null);
+  const [navExpanded, setNavExpanded] = useState(false);
 
   // Upload form
   const [contentForm, setContentForm] = useState({
@@ -368,8 +373,66 @@ export default function ContentQuiz() {
         padding: 16,
         background: THEME.white,
         color: THEME.dark,
+        minHeight: "100vh",
       }}
     >
+      {/* Mobile Navigation */}
+      <Navbar 
+        expand="lg" 
+        style={{ 
+          background: THEME.primary, 
+          marginBottom: 16,
+          borderRadius: 8
+        }}
+        expanded={navExpanded}
+      >
+        <Container fluid>
+          <Navbar.Brand style={{ color: THEME.white, fontWeight: "bold" }}>
+            ContentQuiz
+          </Navbar.Brand>
+          <Navbar.Toggle 
+            aria-controls="basic-navbar-nav" 
+            style={{ borderColor: THEME.white }}
+            onClick={() => setNavExpanded(!navExpanded)}
+          >
+            <span style={{ color: THEME.white }}>☰</span>
+          </Navbar.Toggle>
+          <Navbar.Collapse id="basic-navbar-nav">
+            <Nav className="me-auto">
+              <Nav.Link 
+                style={{ color: THEME.white }}
+                onClick={() => {
+                  resetContentForm();
+                  setShowContentModal(true);
+                  setNavExpanded(false);
+                }}
+              >
+                New Content
+              </Nav.Link>
+              <Nav.Link 
+                style={{ color: THEME.white }}
+                onClick={() => {
+                  resetQuizForm();
+                  setShowQuizModal(true);
+                  setNavExpanded(false);
+                }}
+              >
+                New Quiz
+              </Nav.Link>
+              <Nav.Link 
+                style={{ color: THEME.white }}
+                onClick={() => {
+                  document.getElementById("analytics-section").scrollIntoView({ behavior: "smooth" });
+                  setNavExpanded(false);
+                }}
+              >
+                Analytics
+              </Nav.Link>
+            </Nav>
+          </Navbar.Collapse>
+        </Container>
+      </Navbar>
+
       {/* Header */}
       <Card
         style={{
@@ -380,7 +443,7 @@ export default function ContentQuiz() {
       >
         <Card.Body>
           <Row className="align-items-center">
-            <Col>
+            <Col xs={12} md={8}>
               <h3 style={{ margin: 0, color: THEME.primary }}>
                 Content & Quiz Management
               </h3>
@@ -389,35 +452,8 @@ export default function ContentQuiz() {
                 performance.
               </div>
             </Col>
-            <Col md="auto">
-              <InputGroup>
-                <InputGroup.Text style={{ background: THEME.white }}>
-                  Score Threshold (%)
-                </InputGroup.Text>
-                <Form.Control
-                  type="number"
-                  min={0}
-                  max={100}
-                  value={settings.mcqThreshold}
-                  onChange={(e) =>
-                    setSettings((s) => ({
-                      ...s,
-                      mcqThreshold: Number(e.target.value || 0),
-                    }))
-                  }
-                />
-                <Button
-                  style={{ background: THEME.primary, borderColor: THEME.primary }}
-                  onClick={() =>
-                    setToast({
-                      type: "success",
-                      msg: "Threshold saved for auto-evaluation.",
-                    })
-                  }
-                >
-                  Save
-                </Button>
-              </InputGroup>
+            <Col xs={12} md={4} className="mt-2 mt-md-0">
+              
             </Col>
           </Row>
         </Card.Body>
@@ -430,41 +466,130 @@ export default function ContentQuiz() {
             <Card.Header
               style={{ background: THEME.primaryLight, borderColor: THEME.borderColor }}
             >
-              <strong style={{ color: THEME.primary }}>Lesson Contents</strong>
+              <Row className="align-items-center">
+                <Col>
+                  <strong style={{ color: THEME.primary }}>Lesson Contents</strong>
+                </Col>
+                <Col xs="auto">
+                  <Button
+                    size="sm"
+                    style={{ background: THEME.primary, borderColor: THEME.primary }}
+                    onClick={() => {
+                      resetContentForm();
+                      setShowContentModal(true);
+                    }}
+                  >
+                    + New Content
+                  </Button>
+                </Col>
+              </Row>
             </Card.Header>
             <Card.Body>
-              <div className="d-flex gap-2 mb-3">
-                <Button
-                  style={{ background: THEME.primary, borderColor: THEME.primary }}
-                  onClick={() => {
-                    resetContentForm();
-                    setShowContentModal(true);
-                  }}
-                >
-                  + New Content
-                </Button>
+              {/* Desktop Table View */}
+              <div className="d-none d-md-block">
+                <Table hover responsive>
+                  <thead>
+                    <tr>
+                      <th>Title</th>
+                      <th>File</th>
+                      <th>Visible</th>
+                      <th>Release Window</th>
+                      <th>Views</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {contents.length === 0 && (
+                      <tr>
+                        <td colSpan={6} className="text-center text-muted">
+                          No content yet. Click <em>New Content</em> to add.
+                        </td>
+                      </tr>
+                    )}
+                    {contents.map((c) => {
+                      const visible = isContentVisible(c);
+                      const viewCount = analytics.views?.[c.id] || 0;
+                      const kind =
+                        c.fileType === "video/mp4"
+                          ? "Video"
+                          : c.fileType?.includes("pdf")
+                          ? "PDF"
+                          : "Doc";
+                      return (
+                        <tr key={c.id}>
+                          <td className="align-middle">
+                            <div className="fw-semibold">{c.title}</div>
+                            <div className="text-muted small">
+                              {c.description || "—"}
+                            </div>
+                          </td>
+                          <td className="align-middle">
+                            <Badge bg="info" text="dark">
+                              {kind}
+                            </Badge>{" "}
+                            <div className="small text-muted">{c.fileName}</div>
+                          </td>
+                          <td className="align-middle">
+                            {visible ? (
+                              <Badge bg="success">Yes</Badge>
+                            ) : (
+                              <Badge bg="secondary">No</Badge>
+                            )}
+                          </td>
+                          <td className="align-middle">
+                            <div className="small">
+                              {fmtDate(c.releaseFrom)} → {fmtDate(c.releaseTo)}
+                            </div>
+                          </td>
+                          <td className="align-middle">{viewCount}</td>
+                          <td className="align-middle text-end">
+                            <div className="d-flex gap-2 justify-content-end">
+                              <Button
+                                size="sm"
+                                variant="outline-primary"
+                                onClick={() => editContent(c)}
+                              >
+                                Edit
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline-danger"
+                                onClick={() => removeContent(c.id)}
+                              >
+                                Delete
+                              </Button>
+                              {isContentVisible(c) && (
+                                <Button
+                                  size="sm"
+                                  style={{
+                                    background: THEME.secondary,
+                                    borderColor: THEME.secondary,
+                                    color: THEME.dark,
+                                  }}
+                                  onClick={() => bumpView(c.id)}
+                                  title="Simulate a view"
+                                >
+                                  + View
+                                </Button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </Table>
               </div>
 
-              <Table hover responsive>
-                <thead>
-                  <tr>
-                    <th>Title</th>
-                    <th>File</th>
-                    <th>Visible</th>
-                    <th>Release Window</th>
-                    <th>Views</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {contents.length === 0 && (
-                    <tr>
-                      <td colSpan={6} className="text-center text-muted">
-                        No content yet. Click <em>New Content</em> to add.
-                      </td>
-                    </tr>
-                  )}
-                  {contents.map((c) => {
+              {/* Mobile Card View */}
+              <div className="d-md-none">
+                {contents.length === 0 && (
+                  <div className="text-center text-muted p-3">
+                    No content yet. Click <em>New Content</em> to add.
+                  </div>
+                )}
+                <Accordion activeKey={expandedContent} onSelect={(key) => setExpandedContent(key)}>
+                  {contents.map((c, index) => {
                     const visible = isContentVisible(c);
                     const viewCount = analytics.views?.[c.id] || 0;
                     const kind =
@@ -473,35 +598,32 @@ export default function ContentQuiz() {
                         : c.fileType?.includes("pdf")
                         ? "PDF"
                         : "Doc";
+                    
                     return (
-                      <tr key={c.id}>
-                        <td className="align-middle">
-                          <div className="fw-semibold">{c.title}</div>
-                          <div className="text-muted small">
-                            {c.description || "—"}
+                      <Accordion.Item key={c.id} eventKey={index.toString()}>
+                        <Accordion.Header>
+                          <div className="d-flex flex-column">
+                            <div className="fw-semibold">{c.title}</div>
+                            <div className="d-flex gap-2 mt-1">
+                              <Badge bg={visible ? "success" : "secondary"}>
+                                {visible ? "Visible" : "Hidden"}
+                              </Badge>
+                              <Badge bg="info" text="dark">{kind}</Badge>
+                              <Badge bg="light" text="dark">{viewCount} views</Badge>
+                            </div>
                           </div>
-                        </td>
-                        <td className="align-middle">
-                          <Badge bg="info" text="dark">
-                            {kind}
-                          </Badge>{" "}
-                          <div className="small text-muted">{c.fileName}</div>
-                        </td>
-                        <td className="align-middle">
-                          {visible ? (
-                            <Badge bg="success">Yes</Badge>
-                          ) : (
-                            <Badge bg="secondary">No</Badge>
-                          )}
-                        </td>
-                        <td className="align-middle">
-                          <div className="small">
-                            {fmtDate(c.releaseFrom)} → {fmtDate(c.releaseTo)}
+                        </Accordion.Header>
+                        <Accordion.Body>
+                          <div className="mb-2">
+                            <strong>Description:</strong> {c.description || "—"}
                           </div>
-                        </td>
-                        <td className="align-middle">{viewCount}</td>
-                        <td className="align-middle text-end">
-                          <div className="d-flex gap-2 justify-content-end">
+                          <div className="mb-2">
+                            <strong>File:</strong> {c.fileName}
+                          </div>
+                          <div className="mb-2">
+                            <strong>Release Window:</strong> {fmtDate(c.releaseFrom)} → {fmtDate(c.releaseTo)}
+                          </div>
+                          <div className="d-flex gap-2 mt-3">
                             <Button
                               size="sm"
                               variant="outline-primary"
@@ -531,14 +653,14 @@ export default function ContentQuiz() {
                               </Button>
                             )}
                           </div>
-                        </td>
-                      </tr>
+                        </Accordion.Body>
+                      </Accordion.Item>
                     );
                   })}
-                </tbody>
-              </Table>
+                </Accordion>
+              </div>
 
-              <div className="small text-muted">
+              <div className="small text-muted mt-2">
                 Visible now: {visibleContents.length} / {contents.length}
               </div>
             </Card.Body>
@@ -551,121 +673,194 @@ export default function ContentQuiz() {
             <Card.Header
               style={{ background: THEME.accentLight, borderColor: THEME.borderColor }}
             >
-              <strong style={{ color: THEME.accent }}>Quizzes</strong>
+              <Row className="align-items-center">
+                <Col>
+                  <strong style={{ color: THEME.accent }}>Quizzes</strong>
+                </Col>
+                <Col xs="auto">
+                  <Button
+                    size="sm"
+                    style={{ background: THEME.accent, borderColor: THEME.accent }}
+                    onClick={() => {
+                      resetQuizForm();
+                      setShowQuizModal(true);
+                    }}
+                  >
+                    + New Quiz
+                  </Button>
+                </Col>
+              </Row>
             </Card.Header>
             <Card.Body>
-              <div className="d-flex gap-2 mb-3">
-                <Button
-                  style={{ background: THEME.accent, borderColor: THEME.accent }}
-                  onClick={() => {
-                    resetQuizForm();
-                    setShowQuizModal(true);
-                  }}
-                >
-                  + New Quiz
-                </Button>
-              </div>
-
-              <Table hover responsive>
-                <thead>
-                  <tr>
-                    <th>Title</th>
-                    <th>Linked Content</th>
-                    <th>Questions</th>
-                    <th>Completions</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {quizzes.length === 0 && (
+              {/* Desktop Table View */}
+              <div className="d-none d-md-block">
+                <Table hover responsive>
+                  <thead>
                     <tr>
-                      <td colSpan={5} className="text-center text-muted">
-                        No quizzes yet. Click <em>New Quiz</em> to add.
-                      </td>
+                      <th>Title</th>
+                      <th>Linked Content</th>
+                      <th>Questions</th>
+                      <th>Completions</th>
+                      <th></th>
                     </tr>
-                  )}
-                  {quizzes.map((z) => {
-                    const comp = analytics.completions?.[z.id] || 0;
-                    const linked = contents.find(
-                      (c) => c.id === z.linkedContentId
-                    );
-                    return (
-                      <tr key={z.id}>
-                        <td className="align-middle">
-                          <div className="fw-semibold">{z.title}</div>
-                          <div className="small text-muted">
-                            Updated: {fmtDate(z.updatedAt)}
-                          </div>
-                        </td>
-                        <td className="align-middle">
-                          {linked ? (
-                            <>
-                              <div>{linked.title}</div>
-                              <div className="small text-muted">
-                                {isContentVisible(linked) ? (
-                                  <Badge bg="success">Visible</Badge>
-                                ) : (
-                                  <Badge bg="secondary">Hidden</Badge>
-                                )}
-                              </div>
-                            </>
-                          ) : (
-                            <span className="text-muted">—</span>
-                          )}
-                        </td>
-                        <td className="align-middle">{z.questions.length}</td>
-                        <td className="align-middle">{comp}</td>
-                        <td className="align-middle text-end">
-                          <div className="d-flex gap-2 justify-content-end">
-                            <Button
-                              size="sm"
-                              variant="outline-accent"
-                              onClick={() => editQuiz(z)}
-                            >
-                              Edit
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline-danger"
-                              onClick={() => removeQuiz(z.id)}
-                            >
-                              Delete
-                            </Button>
-                            {linked && isContentVisible(linked) && (
-                              <Button
-                                size="sm"
-                                style={{
-                                  background: THEME.secondary,
-                                  borderColor: THEME.secondary,
-                                  color: THEME.dark,
-                                }}
-                                onClick={() => openQuiz(z)}
-                              >
-                                Take Quiz
-                              </Button>
-                            )}
-                          </div>
+                  </thead>
+                  <tbody>
+                    {quizzes.length === 0 && (
+                      <tr>
+                        <td colSpan={5} className="text-center text-muted">
+                          No quizzes yet. Click <em>New Quiz</em> to add.
                         </td>
                       </tr>
-                    );
-                  })}
-                </tbody>
-              </Table>
+                    )}
+                    {quizzes.map((z) => {
+                      const comp = analytics.completions?.[z.id] || 0;
+                      const linked = contents.find(
+                        (c) => c.id === z.linkedContentId
+                      );
+                      return (
+                        <tr key={z.id}>
+                          <td className="align-middle">
+                            <div className="fw-semibold">{z.title}</div>
+                            <div className="small text-muted">
+                              Updated: {fmtDate(z.updatedAt)}
+                            </div>
+                          </td>
+                          <td className="align-middle">
+                            {linked ? (
+                              <>
+                                <div>{linked.title}</div>
+                                <div className="small text-muted">
+                                  {isContentVisible(linked) ? (
+                                    <Badge bg="success">Visible</Badge>
+                                  ) : (
+                                    <Badge bg="secondary">Hidden</Badge>
+                                  )}
+                                </div>
+                              </>
+                            ) : (
+                              <span className="text-muted">—</span>
+                            )}
+                          </td>
+                          <td className="align-middle">{z.questions.length}</td>
+                          <td className="align-middle">{comp}</td>
+                          <td className="align-middle text-end">
+                            <div className="d-flex gap-2 justify-content-end">
+                              <Button
+                                size="sm"
+                                variant="outline-accent"
+                                onClick={() => editQuiz(z)}
+                              >
+                                Edit
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline-danger"
+                                onClick={() => removeQuiz(z.id)}
+                              >
+                                Delete
+                              </Button>
+                              {linked && isContentVisible(linked) && (
+                                <Button
+                                  size="sm"
+                                  style={{
+                                    background: THEME.secondary,
+                                    borderColor: THEME.secondary,
+                                    color: THEME.dark,
+                                  }}
+                                  onClick={() => openQuiz(z)}
+                                >
+                                  Take Quiz
+                                </Button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </Table>
+              </div>
+
+              {/* Mobile Card View */}
+              <div className="d-md-none">
+                {quizzes.length === 0 && (
+                  <div className="text-center text-muted p-3">
+                    No quizzes yet. Click <em>New Quiz</em> to add.
+                  </div>
+                )}
+                {quizzes.map((z) => {
+                  const comp = analytics.completions?.[z.id] || 0;
+                  const linked = contents.find(
+                    (c) => c.id === z.linkedContentId
+                  );
+                  
+                  return (
+                    <Card key={z.id} className="mb-2">
+                      <Card.Body>
+                        <div className="fw-semibold">{z.title}</div>
+                        <div className="d-flex gap-2 mt-2 mb-2">
+                          <Badge bg="light" text="dark">{z.questions.length} questions</Badge>
+                          <Badge bg="light" text="dark">{comp} completions</Badge>
+                          {linked && (
+                            <Badge bg={isContentVisible(linked) ? "success" : "secondary"}>
+                              {isContentVisible(linked) ? "Available" : "Hidden"}
+                            </Badge>
+                          )}
+                        </div>
+                        {linked && (
+                          <div className="mb-2">
+                            <strong>Linked to:</strong> {linked.title}
+                          </div>
+                        )}
+                        <div className="d-flex gap-2 flex-wrap">
+                          <Button
+                            size="sm"
+                            variant="outline-accent"
+                            onClick={() => editQuiz(z)}
+                          >
+                            Edit
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline-danger"
+                            onClick={() => removeQuiz(z.id)}
+                          >
+                            Delete
+                          </Button>
+                          {linked && isContentVisible(linked) && (
+                            <Button
+                              size="sm"
+                              style={{
+                                background: THEME.secondary,
+                                borderColor: THEME.secondary,
+                                color: THEME.dark,
+                              }}
+                              onClick={() => openQuiz(z)}
+                            >
+                              Take Quiz
+                            </Button>
+                          )}
+                        </div>
+                      </Card.Body>
+                    </Card>
+                  );
+                })}
+              </div>
             </Card.Body>
           </Card>
         </Col>
       </Row>
 
       {/* BASIC ANALYTICS */}
-      <Card style={{ borderColor: THEME.borderColor }}>
+      <Card id="analytics-section" style={{ borderColor: THEME.borderColor }}>
         <Card.Header style={{ background: THEME.primaryLight }}>
           <strong style={{ color: THEME.primary }}>Basic Analytics</strong>
         </Card.Header>
         <Card.Body>
           <Row className="gy-3">
-            <Col md={4}>
+            <Col xs={12} sm={6} md={4}>
               <Card>
-                <Card.Body>
+                <Card.Body className="text-center">
                   <div className="fw-semibold">Total Contents</div>
                   <h3 className="mb-1">{contents.length}</h3>
                   <div className="text-muted small">
@@ -674,9 +869,9 @@ export default function ContentQuiz() {
                 </Card.Body>
               </Card>
             </Col>
-            <Col md={4}>
+            <Col xs={12} sm={6} md={4}>
               <Card>
-                <Card.Body>
+                <Card.Body className="text-center">
                   <div className="fw-semibold">Total Quizzes</div>
                   <h3 className="mb-1">{quizzes.length}</h3>
                   <div className="text-muted small">
@@ -690,9 +885,9 @@ export default function ContentQuiz() {
                 </Card.Body>
               </Card>
             </Col>
-            <Col md={4}>
+            <Col xs={12} sm={6} md={4}>
               <Card>
-                <Card.Body>
+                <Card.Body className="text-center">
                   <div className="fw-semibold">Completions (All)</div>
                   <h3 className="mb-1">
                     {Object.values(analytics.completions || {}).reduce(
@@ -778,7 +973,7 @@ export default function ContentQuiz() {
             <Row>
               <Col md={6}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Release From</Form.Label>
+                  <Form.Label>Set</Form.Label>
                   <Form.Control
                     type="datetime-local"
                     value={contentForm.releaseFrom}
@@ -794,7 +989,7 @@ export default function ContentQuiz() {
               </Col>
               <Col md={6}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Release To</Form.Label>
+                  <Form.Label>Delivery</Form.Label>
                   <Form.Control
                     type="datetime-local"
                     value={contentForm.releaseTo}
@@ -998,7 +1193,7 @@ export default function ContentQuiz() {
         <Modal.Header closeButton>
           <Modal.Title>Take Quiz: {activeQuiz?.title}</Modal.Title>
         </Modal.Header>
-        <Modal.Body>
+        <Modal.Body style={{ maxHeight: "60vh", overflowY: "auto" }}>
           {activeQuiz && (
             <>
               {activeQuiz.questions.map((q, i) => (

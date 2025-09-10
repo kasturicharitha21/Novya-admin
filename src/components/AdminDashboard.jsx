@@ -1,67 +1,54 @@
 
-import React, { useState, useEffect } from "react";
-import { Container } from "react-bootstrap";
-import Sidebar from "./Sidebar";
-import TopBar from "./TopBar";
+import React, { useEffect, useState } from 'react';
+import { Container } from 'react-bootstrap';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 
-// Import components
-import Overview from "./pages/Overview";
-import Payments from "./pages/Payments";
-import Progress from "./pages/Progress";
-import Rewards from "./pages/Rewards";
-import Tickets from "./pages/Tickets";
-import StudyPlan from "./pages/Studyplan";             // ✅ fixed import
-import ContentQuiz from "./pages/content & quiz";      // ✅ fixed import
-import AdminActivityLog from "./pages/Admin activity log"; // ✅ fixed import
-import Registrations from "./pages/Registrations";
+import Sidebar from './Sidebar';
+import TopBar from './TopBar';
 
+// Pages
+import Overview from './pages/Overview';
+import Payments from './pages/Payments';
+import Progress from './pages/Progress';
+import Freedemo from './pages/Freedemo';
+import Tickets from './pages/Tickets';
+import StudyPlan from './pages/Studyplan';
+import ContentQuiz from './pages/content & quiz';
+import AdminActivityLog from './pages/Admin activity log';
+import Registrations from './pages/Registrations';
 
 const AdminDashboard = () => {
   const [darkMode, setDarkMode] = useState(false);
   const [showSidebar, setShowSidebar] = useState(true);
-  const [activeComponent, setActiveComponent] = useState("Overview");
+  const location = useLocation();
 
-  // ✅ Update browser tab title
-  useEffect(() => {
-    const titles = {
-      "Overview": "Dashboard Overview",
-      "Payments and Subscription": "Payment & Subscription",
-      "Progress": "Student Progress",
-      "Rewards": "Rewards & Recognition",
-      "Support and Tickets": "Tickets & Support",
-      "Study Plan": "Study Plan",
-      "Content & Quiz": "Content & Quizzes",
-      "Admin Activity Log": "Admin Logs",
-      "Registrations": "New Registrations",
-      
-    };
-
-    if (titles[activeComponent]) {
-      document.title = `${titles[activeComponent]} | Prime Minds - Admin Panel`;
-    } else {
-      document.title = "Admin Dashboard | Prime Minds - Admin Panel";
-    }
-  }, [activeComponent]);
-
-  // ✅ Render correct component
-  const renderActiveComponent = () => {
-    switch (activeComponent) {
-      case "Overview": return <Overview />;
-      case "Payments and Subscription": return <Payments />;
-      case "Progress": return <Progress />;
-      case "Rewards": return <Rewards />;
-      case "Support and Tickets": return <Tickets />;
-      case "Study Plan": return <StudyPlan />;
-      case "Content & Quiz": return <ContentQuiz />;
-      case "Admin Activity Log": return <AdminActivityLog />;
-      case "Registrations": return <Registrations />;
-      
-      default: return <Overview />;
-    }
+useEffect(() => {
+  const pathToTitle = {
+    overview: 'Dashboard Overview',
+    payments: 'Payment & Subscription',
+    progress: 'Student Progress',
+    freedemo: 'Free Demo',
+    tickets: 'Tickets & Support',
+    studyplan: 'Study Plan',
+    'content-quiz': 'Content & Quizzes',
+    'admin-logs': 'Admin Logs',
+    registrations: 'New Registrations',
   };
+  
+  // Get the first segment after /dashboard/
+  const pathSegments = location.pathname.split('/').filter(segment => segment);
+  const currentPath = pathSegments[1] || 'overview'; // Get the second segment or default to 'overview'
+  
+  // Only set title if it's a valid path
+  if (pathToTitle[currentPath]) {
+    document.title = `${pathToTitle[currentPath]} | Prime Minds - Admin Panel`;
+  } else {
+    document.title = 'Admin Dashboard | Prime Minds - Admin Panel';
+  }
+}, [location.pathname]);
 
   return (
-    <div className={`admin-dashboard ${darkMode ? "dark-mode" : ""}`}>
+    <div className={`admin-dashboard ${darkMode ? 'dark-mode' : ''}`}>
       <TopBar
         darkMode={darkMode}
         setDarkMode={setDarkMode}
@@ -69,16 +56,24 @@ const AdminDashboard = () => {
         toggleSidebar={() => setShowSidebar(!showSidebar)}
       />
 
-      <Sidebar
-        showSidebar={showSidebar}
-        darkMode={darkMode}
-        setActiveComponent={setActiveComponent}
-        setShowSidebar={setShowSidebar}
-      />
+      <Sidebar showSidebar={showSidebar} darkMode={darkMode} setShowSidebar={setShowSidebar} />
 
       <main className="main-content">
         <Container fluid className="py-4">
-          {renderActiveComponent()}
+         <Routes>
+  <Route path="/" element={<Navigate to="overview" replace />} />
+  <Route path="overview" element={<Overview />} />
+  <Route path="payments" element={<Payments />} />
+  <Route path="progress" element={<Progress />} />
+  <Route path="freedemo" element={<Freedemo />} />
+  <Route path="tickets" element={<Tickets />} />
+  <Route path="studyplan" element={<StudyPlan />} />
+  <Route path="content-quiz" element={<ContentQuiz />} />
+  <Route path="admin-logs" element={<AdminActivityLog />} />
+  <Route path="registrations" element={<Registrations />} />
+  {/* Add catch-all route for invalid nested paths */}
+  <Route path="*" element={<Navigate to="overview" replace />} />
+</Routes>
         </Container>
       </main>
     </div>
