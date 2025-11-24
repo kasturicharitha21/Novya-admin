@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Nav, Offcanvas, Form, InputGroup } from 'react-bootstrap';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -22,8 +21,6 @@ const Sidebar = ({ showSidebar, darkMode, setShowSidebar }) => {
     { name: 'Progress', icon: <FaChartLine />, path: 'progress' },
     { name: 'Free Demo', icon: <FaRegPlayCircle />, path: 'freedemo' },
     { name: 'Support and Tickets', icon: <FaTicketAlt />, path: 'tickets' },
-    { name: 'Study Plan', icon: <FaHeadset />, path: 'studyplan' },
-    { name: 'Content & Quiz', icon: <FaHistory />, path: 'content-quiz' },
     { name: 'Admin Activity Log', icon: <FaUserClock />, path: 'admin-logs' },
     { name: 'Registrations', icon: <FaUserPlus />, path: 'registrations' },
   ];

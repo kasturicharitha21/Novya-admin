@@ -53,7 +53,7 @@ const LoginPage = () => {
       return;
     }
 
-    if (email === 'maneeshayenugula10@gmail.com' && password === 'Maneesha@09') {
+    if (email === 'maneeshayenugula10@gmail.com' && password === '123456') {
       const lastLogin = new Date().toLocaleString();
       localStorage.setItem('isAuthenticated', true);
       localStorage.setItem('lastLogin', lastLogin);
