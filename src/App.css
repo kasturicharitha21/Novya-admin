@@ -1151,6 +1151,10 @@ button.export-btn:hover {
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
+input[type="date"]::-webkit-calendar-picker-indicator {
+  opacity: 0 !important;
+  display: none !important;
+}
 
 
 

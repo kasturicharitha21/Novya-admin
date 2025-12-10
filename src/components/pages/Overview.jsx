@@ -11,14 +11,16 @@ import {
   Collapse,
   Button,
 } from "react-bootstrap";
+
 import {
-  FaChartBar,
-  FaUsers,
-  FaUser,
   FaBars,
   FaChevronDown,
   FaChevronUp,
+  FaUserGraduate,
+  FaUserFriends,
+  FaChalkboardTeacher
 } from "react-icons/fa";
+
 import {
   Chart,
   CategoryScale,
@@ -30,10 +32,8 @@ import {
 } from "chart.js";
 import { Bar } from "react-chartjs-2";
 
-// ✅ Register chart.js modules
 Chart.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
 
-// ✨ Animation Style
 const fadeInStyle = {
   opacity: 0,
   transform: "translateY(20px)",
@@ -45,7 +45,6 @@ const fadeInDelay = (delay) => ({
   animationDelay: `${delay}s`,
 });
 
-// ✅ Inject keyframes safely
 if (typeof document !== "undefined") {
   const styleEl = document.createElement("style");
   styleEl.innerHTML = `
@@ -62,7 +61,6 @@ if (typeof document !== "undefined") {
   }
 }
 
-// ✅ Hover effect style
 const hoverStyle = {
   transition: "transform 0.3s, box-shadow 0.3s",
 };
@@ -184,142 +182,41 @@ const Overview = () => {
   const [showMobileMenu, setShowMobileMenu] = useState(false);
   const [expandedRegistration, setExpandedRegistration] = useState(null);
 
-  // ✅ Handle window resize for responsiveness
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 768);
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // 💾 Static Data
+  // Updated stats
   const stats = {
-    revenue: 12500,
-    newUsers: 18,
-    totalUsers: 120,
+    totalStudents: 450,
+    totalParents: 180,
+    totalTeachers: 42,
   };
 
   const registrations = [
-    {
-      id: 1,
-      name: "Sarah Lee",
-      type: "Class 10",
-      date: "2025-07-15",
-      status: "Approved",
-    },
-    {
-      id: 2,
-      name: "David Miller",
-      type: "Class 11",
-      date: "2025-07-12",
-      status: "Pending",
-    },
-    {
-      id: 3,
-      name: "Emma Watson",
-      type: "Class 12",
-      date: "2025-07-10",
-      status: "Rejected",
-    },
-    {
-      id: 4,
-      name: "John Smith",
-      type: "Class 9",
-      date: "2025-07-08",
-      status: "Approved",
-    },
-    {
-      id: 5,
-      name: "Lisa Johnson",
-      type: "Class 8",
-      date: "2025-07-05",
-      status: "Pending",
-    },
+    { id: 1, name: "Sarah Lee", type: "Class 10", date: "2025-07-15", status: "Approved" },
+    { id: 2, name: "David Miller", type: "Class 11", date: "2025-07-12", status: "Pending" },
+    { id: 3, name: "Emma Watson", type: "Class 12", date: "2025-07-10", status: "Rejected" },
+    { id: 4, name: "John Smith", type: "Class 9", date: "2025-07-08", status: "Approved" },
+    { id: 5, name: "Lisa Johnson", type: "Class 8", date: "2025-07-05", status: "Pending" },
   ];
 
-  // 📊 Class Performance Chart
+  // ✅ UPDATED: Classes 7, 8, 9, 10 only (No 11 & 12)
   const classPerformanceData = {
-    labels: Array.from({ length: 6 }, (_, i) => `Class ${i + 7}`),
+    labels: ["Class 7", "Class 8", "Class 9", "Class 10"],
     datasets: [
       {
         label: "Average Score (%)",
-        data: [79, 83, 87, 84, 81, 89],
+        data: [79, 83, 87, 84],
         backgroundColor: "#2196F3",
       },
     ],
   };
 
-  // 🔹 Mobile Registration Cards
-  const renderRegistrationCards = () =>
-    registrations.map((item) => (
-      <Card key={item.id} className="mb-3 registration-card">
-        <Card.Body>
-          <div className="d-flex justify-content-between align-items-start mb-2">
-            <div>
-              <h6 className="mb-0">{item.name}</h6>
-              <small className="text-muted">{item.type}</small>
-            </div>
-            <Badge
-              bg={
-                item.status === "Approved"
-                  ? "success"
-                  : item.status === "Pending"
-                  ? "warning"
-                  : "danger"
-              }
-            >
-              {item.status}
-            </Badge>
-          </div>
-
-          <Row className="mb-2">
-            <Col xs={12}>
-              <small>
-                Date: <strong>{item.date}</strong>
-              </small>
-            </Col>
-          </Row>
-
-          <div className="text-end">
-            <Button
-              variant="outline-primary"
-              size="sm"
-              onClick={() =>
-                setExpandedRegistration(
-                  expandedRegistration === item.id ? null : item.id
-                )
-              }
-            >
-              {expandedRegistration === item.id ? (
-                <FaChevronUp />
-              ) : (
-                <FaChevronDown />
-              )}{" "}
-              Details
-            </Button>
-          </div>
-
-          <Collapse in={expandedRegistration === item.id}>
-            <div className="mt-2 p-2 bg-light rounded">
-              <small>
-                <strong>Full Details:</strong>
-                <br />
-                Name: {item.name}
-                <br />
-                Class: {item.type}
-                <br />
-                Date: {item.date}
-                <br />
-                Status: {item.status}
-              </small>
-            </div>
-          </Collapse>
-        </Card.Body>
-      </Card>
-    ));
-
   return (
     <div className="overview-page p-2 p-md-3">
-      {/* Mobile Navigation */}
       {isMobile && (
         <Navbar bg="light" expand={false} className="mb-3">
           <Navbar.Brand>📊 Overview</Navbar.Brand>
@@ -346,44 +243,48 @@ const Overview = () => {
         📡 Static Data Loaded - Backend/API Not Required
       </Alert>
 
-      {/* 🔹 Stats Cards */}
+      {/* ⭐ Updated Stat Cards with NEW ICONS */}
       <Row className="mb-4" id="stats">
+        
         <Col xs={6} md={4} className="mb-3">
           <div style={fadeInDelay(0.1)}>
             <StatCard
-              icon={<FaChartBar />}
-              title="Revenue"
-              value={`₹${stats.revenue.toLocaleString()}`}
+              icon={<FaUserGraduate />}
+              title="Total Students"
+              value={stats.totalStudents}
               bg="primary"
               isMobile={isMobile}
             />
           </div>
         </Col>
+
         <Col xs={6} md={4} className="mb-3">
           <div style={fadeInDelay(0.2)}>
             <StatCard
-              icon={<FaUsers />}
-              title="New Users"
-              value={stats.newUsers}
+              icon={<FaUserFriends />}
+              title="Total Parents"
+              value={stats.totalParents}
               bg="success"
               isMobile={isMobile}
             />
           </div>
         </Col>
+
         <Col xs={6} md={4} className="mb-3">
           <div style={fadeInDelay(0.3)}>
             <StatCard
-              icon={<FaUser />}
-              title="Total Users"
-              value={stats.totalUsers}
+              icon={<FaChalkboardTeacher />}
+              title="Total Teachers"
+              value={stats.totalTeachers}
               bg="info"
               isMobile={isMobile}
             />
           </div>
         </Col>
+
       </Row>
 
-      {/* 🔹 Charts Section */}
+      {/* Charts */}
       <Row className="mb-4" id="charts">
         <Col md={12}>
           <div style={fadeInDelay(0.4)}>
@@ -398,26 +299,15 @@ const Overview = () => {
         </Col>
       </Row>
 
-      {/* 🔹 Tables Section */}
+      {/* Table */}
       <Row id="registrations">
         <Col md={12}>
           <div style={fadeInDelay(0.5)}>
-            {isMobile ? (
-              <Card className="shadow">
-                <Card.Body>
-                  <Card.Title className="text-center mb-3">
-                    Registrations
-                  </Card.Title>
-                  {renderRegistrationCards()}
-                </Card.Body>
-              </Card>
-            ) : (
-              <DataTable
-                title="Registrations"
-                data={registrations}
-                columns={["Name", "Type", "Date", "Status"]}
-              />
-            )}
+            <DataTable
+              title="Registrations"
+              data={registrations}
+              columns={["Name", "Type", "Date", "Status"]}
+            />
           </div>
         </Col>
       </Row>
